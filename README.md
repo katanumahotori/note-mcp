@@ -28,7 +28,7 @@ remote は上流が `origin`、片沼さんのフォークが `fork`、作業ブ
 
 | クライアント | 設定ファイル | 起動 |
 |---|---|---|
-| Claude Code | `~/.claude.json` の `mcpServers.note-mcp` | `uv run --directory C:/Users/katan/dev/note-mcp python -m note_mcp` |
+| Claude Code | `~/.claude.json` の `mcpServers.note-mcp` | `uv run --directory C:/Users/katan/work/note-mcp python -m note_mcp` |
 | Codex | `~/.codex/config.toml` の `[mcp_servers.note-mcp]` | 同じ引数。ただし `uv.exe` を別の絶対パスで指定し、`PYTHONUTF8=1` を渡す（実値はその設定ファイルを見る） |
 
 **コードを変えたらクライアントを再起動しないと反映されない。**
