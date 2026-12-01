@@ -1070,3 +1070,33 @@ https://speakerdeck.com/tomohisa/introducing-decider-pattern-with-event-sourcing
         # 前後のテキストも保持される
         assert "テスト文章です" in result
         assert "テスト続きです" in result
+
+
+class TestJapaneseLineLayout:
+    """Line layout of Japanese prose as written in the note.com editor."""
+
+    def test_single_newline_becomes_line_break(self) -> None:
+        """A single newline inside a paragraph stays a line break."""
+        result = markdown_to_html("「一行目」\n「二行目」")
+        assert "「一行目」<br>「二行目」" in result
+
+    def test_extra_blank_lines_become_empty_paragraphs(self) -> None:
+        """Each blank line beyond the first becomes an empty paragraph."""
+        result = markdown_to_html("前\n\n\n後\n\n\n\n終")
+        assert result.count("<br></p>") == 3
+        assert result.index("前") < result.index("<br></p>") < result.index("後")
+
+    def test_one_blank_line_adds_no_empty_paragraph(self) -> None:
+        """A single blank line only separates paragraphs."""
+        assert "<br></p>" not in markdown_to_html("前\n\n後")
+
+    def test_bold_ending_with_japanese_bracket_before_text(self) -> None:
+        """Bold closed right after 」 and followed by text is still bold."""
+        result = markdown_to_html("いつも**「目指したいか」**が問われる")
+        assert "<strong>「目指したいか」</strong>が" in result
+        assert "**" not in result
+
+    def test_blank_lines_in_code_block_are_kept(self) -> None:
+        """Blank lines inside a fenced code block are not turned into paragraphs."""
+        result = markdown_to_html("```\na\n\n\nb\n```")
+        assert "<br></p>" not in result

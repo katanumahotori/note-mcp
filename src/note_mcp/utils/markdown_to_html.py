@@ -396,6 +396,37 @@ def _convert_text_alignment(content: str) -> str:
     return content
 
 
+_EMPTY_PARAGRAPH_MARKER = "§§EMPTY_PARAGRAPH§§"
+# Two or more blank lines in a row (the first only separates blocks).
+_EXTRA_BLANK_LINES_PATTERN = re.compile(r"\n(?:[ \t]*\n){2,}")
+# **text** on one line without other asterisks inside. Written as <strong> so that
+# bold closed right after 」 or ） and followed by text works (CommonMark flanking rules
+# leave the asterisks as they are in that case).
+_BOLD_PATTERN = re.compile(r"\*\*(?=\S)([^\n*]+?)(?<=\S)\*\*")
+
+
+@protected_content_transformer("LAYOUT")
+def _convert_japanese_layout(content: str) -> str:
+    """Keep extra blank lines as empty paragraphs and make bold work next to brackets.
+
+    Code blocks are protected from conversion via decorator.
+
+    Args:
+        content: Markdown content
+
+    Returns:
+        Content with extra blank lines turned into empty paragraph markers
+        and bold written as <strong>.
+    """
+
+    def keep_blank_lines(match: re.Match[str]) -> str:
+        extra = match.group(0).count("\n") - 2
+        return "\n\n" + f"{_EMPTY_PARAGRAPH_MARKER}\n\n" * extra
+
+    content = _EXTRA_BLANK_LINES_PATTERN.sub(keep_blank_lines, content)
+    return _BOLD_PATTERN.sub(r"<strong>\1</strong>", content)
+
+
 def _apply_alignment(match: re.Match[str]) -> str:
     """Transform alignment placeholder to styled paragraph.
 
@@ -793,9 +824,14 @@ def markdown_to_html(content: str) -> str:
     # 3. Convert text alignment markers to placeholders BEFORE markdown conversion
     content = _convert_text_alignment(content)
 
-    # 4. Markdown conversion
-    md = MarkdownIt().enable("strikethrough")
+    # 3.5. Keep extra blank lines and bold next to brackets as written
+    content = _convert_japanese_layout(content)
+
+    # 4. Markdown conversion (a single newline is a line break, as in the note.com editor)
+    md = MarkdownIt("commonmark", {"breaks": True}).enable("strikethrough")
     result: str = md.render(content)
+    result = result.replace("<br />\n", "<br>")
+    result = result.replace(f"<p>{_EMPTY_PARAGRAPH_MARKER}</p>", "<p><br></p>")
 
     # Convert images to note.com format
     result = _convert_images_to_note_format(result)
